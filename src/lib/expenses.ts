@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { ensureDbReady } from "@/lib/db/schema";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { Expense, ExpenseInput, EntryType, MONTH_RE } from "@/lib/types";
+import { Expense, ExpenseInput, MONTH_RE, parseEntryType } from "@/lib/types";
 
 export { SetupError } from "@/lib/supabase/server";
 
@@ -49,7 +49,7 @@ function toExpense(row: ExpenseRow): Expense {
     description: row.description,
     category: row.category || "Other",
     amount: Number(row.amount),
-    type: row.type === "Income" ? "Income" : "Expense",
+    type: parseEntryType(row.type),
     paymentMethod: row.payment_method ?? "",
     notes: row.notes ?? "",
     userId: row.user_id,
@@ -64,7 +64,7 @@ function toInsert(input: ExpenseInput, id?: string) {
     description: input.description,
     category: input.category,
     amount: input.amount,
-    type: input.type as EntryType,
+    type: input.type,
     payment_method: input.paymentMethod,
     notes: input.notes,
     user_id: input.userId,

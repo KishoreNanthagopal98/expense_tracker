@@ -1,4 +1,13 @@
-export type EntryType = "Expense" | "Income";
+export type EntryType = "Expense" | "Income" | "Additional Income";
+
+export function isCredit(type: EntryType): boolean {
+  return type === "Income" || type === "Additional Income";
+}
+
+export function parseEntryType(value: unknown): EntryType {
+  if (value === "Income" || value === "Additional Income") return value;
+  return "Expense";
+}
 
 export interface AppUser {
   id: string;

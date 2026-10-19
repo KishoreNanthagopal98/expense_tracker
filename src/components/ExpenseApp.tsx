@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import DatePicker from "@/components/DatePicker";
-import { AppUser, CATEGORIES, Expense, ExpenseInput, PAYMENT_METHODS } from "@/lib/types";
+import { AppUser, CATEGORIES, Expense, ExpenseInput, isCredit, PAYMENT_METHODS } from "@/lib/types";
 
 const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "INR";
 const money = new Intl.NumberFormat(undefined, { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 });
@@ -28,13 +28,13 @@ function blankForm(userId = ""): ExpenseInput {
 const input =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900";
 
-function sinceLastIncome(all: Expense[]) {
-  const lastIncome = [...all]
-    .filter((e) => e.type === "Income")
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
-  if (!lastIncome) return { lastIncome: null as Expense | null, entries: all };
-  const entries = all.filter((e) => e.date >= lastIncome.date);
-  return { lastIncome, entries };
+function sinceLastSalary(all: Expense[]) {
+  const lastSalary = [...all]
+    .filter((e) => e.type === "Income" && e.category === "Salary")
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
+  if (!lastSalary) return { lastSalary: null as Expense | null, entries: all };
+  const entries = all.filter((e) => e.date >= lastSalary.date);
+  return { lastSalary, entries };
 }
 
 export default function ExpenseApp() {
@@ -146,14 +146,14 @@ export default function ExpenseApp() {
     }
   }
 
-  const { lastIncome, entries: periodExpenses } = useMemo(() => sinceLastIncome(expenses), [expenses]);
+  const { lastSalary, entries: periodExpenses } = useMemo(() => sinceLastSalary(expenses), [expenses]);
 
   const totals = useMemo(() => {
     let income = 0;
     let spent = 0;
     const byCategory = new Map<string, number>();
     for (const e of periodExpenses) {
-      if (e.type === "Income") income += e.amount;
+      if (isCredit(e.type)) income += e.amount;
       else {
         spent += e.amount;
         byCategory.set(e.category, (byCategory.get(e.category) ?? 0) + e.amount);
@@ -179,9 +179,9 @@ export default function ExpenseApp() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Add Expense / Income</h1>
           <p className="text-sm text-zinc-500">
-            {lastIncome
-              ? `Showing entries since last income · ${lastIncome.date} · ${lastIncome.description}`
-              : "Showing all entries (no income recorded yet)"}
+            {lastSalary
+              ? `Showing entries since last salary · ${lastSalary.date} · ${lastSalary.description}`
+              : "Showing all entries (no salary recorded yet)"}
           </p>
         </div>
         <button onClick={load} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800" title="Reload">
@@ -206,15 +206,32 @@ export default function ExpenseApp() {
         <aside className="space-y-8">
           <form onSubmit={submit} className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
             <h2 className="font-medium">{editingId ? "Edit entry" : "Add entry"}</h2>
-            <div className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
-              {(["Expense", "Income"] as const).map((t) => (
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
+              {(
+                [
+                  ["Expense", "Expense"],
+                  ["Income", "Salary"],
+                  ["Additional Income", "Additional"],
+                ] as const
+              ).map(([type, label]) => (
                 <button
                   type="button"
-                  key={t}
-                  onClick={() => setForm((f) => ({ ...f, type: t, category: t === "Income" ? "Salary" : f.category === "Salary" ? CATEGORIES[0] : f.category }))}
-                  className={`rounded-md py-1.5 text-sm ${form.type === t ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-500"}`}
+                  key={type}
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      type,
+                      category:
+                        type === "Income"
+                          ? "Salary"
+                          : f.category === "Salary"
+                            ? CATEGORIES[0]
+                            : f.category,
+                    }))
+                  }
+                  className={`rounded-md px-1 py-1.5 text-xs sm:text-sm ${form.type === type ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-500"}`}
                 >
-                  {t}
+                  {label}
                 </button>
               ))}
             </div>
@@ -252,8 +269,13 @@ export default function ExpenseApp() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Category">
-                <select className={input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                  {[...new Set([...CATEGORIES, form.category])].map((c) => (
+                <select
+                  className={input}
+                  value={form.type === "Income" ? "Salary" : form.category}
+                  disabled={form.type === "Income"}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                >
+                  {[...new Set([...CATEGORIES, form.type === "Income" ? "Salary" : form.category])].map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -271,7 +293,7 @@ export default function ExpenseApp() {
             </Field>
             <div className="flex gap-2 pt-1">
               <button disabled={saving || setupNeeded || users.length === 0} className="flex-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
-                {saving ? "Saving…" : editingId ? "Save changes" : "Add expense"}
+                {saving ? "Saving…" : editingId ? "Save changes" : form.type === "Expense" ? "Add expense" : "Add income"}
               </button>
               {editingId && (
                 <button type="button" onClick={() => cancelEdit()} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700">
@@ -311,10 +333,11 @@ export default function ExpenseApp() {
               Current period <span className="text-sm font-normal text-zinc-500">· {periodExpenses.length} entries</span>
             </h2>
             <input className={`${input} w-40`} placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <select className={`${input} w-40`} value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option>All</option>
-              <option>Expense</option>
-              <option>Income</option>
+            <select className={`${input} w-44`} value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="All">All</option>
+              <option value="Expense">Expense</option>
+              <option value="Income">Salary</option>
+              <option value="Additional Income">Additional income</option>
               {usedCategories.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -325,7 +348,7 @@ export default function ExpenseApp() {
             <p className="p-8 text-center text-sm text-zinc-500">Loading expenses…</p>
           ) : visible.length === 0 ? (
             <p className="p-8 text-center text-sm text-zinc-500">
-              {periodExpenses.length === 0 ? "No entries since the last income yet." : "No entries match your filter."}
+              {periodExpenses.length === 0 ? "No entries since the last salary yet." : "No entries match your filter."}
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -351,11 +374,13 @@ export default function ExpenseApp() {
                         {e.notes && <div className="text-xs text-zinc-500">{e.notes}</div>}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">{e.category}</span>
+                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">
+                          {e.type === "Income" ? "Salary" : e.type === "Additional Income" ? "Additional income" : e.category}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{e.paymentMethod}</td>
-                      <td className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${e.type === "Income" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
-                        {e.type === "Income" ? "+" : "−"}
+                      <td className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${isCredit(e.type) ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+                        {isCredit(e.type) ? "+" : "−"}
                         {money.format(e.amount)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">

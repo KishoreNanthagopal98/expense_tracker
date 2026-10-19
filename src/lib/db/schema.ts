@@ -53,7 +53,7 @@ const SCHEMA_STATEMENTS = [
     description text NOT NULL,
     category text NOT NULL DEFAULT 'Other',
     amount numeric(12, 2) NOT NULL CHECK (amount > 0),
-    type text NOT NULL DEFAULT 'Expense' CHECK (type IN ('Expense', 'Income')),
+    type text NOT NULL DEFAULT 'Expense' CHECK (type IN ('Expense', 'Income', 'Additional Income')),
     payment_method text NOT NULL DEFAULT '',
     notes text NOT NULL DEFAULT '',
     user_id uuid REFERENCES public.${USERS_TABLE}(id),
@@ -73,6 +73,20 @@ const MIGRATION_STATEMENTS = [
   `ALTER TABLE public.${EXPENSES_TABLE} ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES public.${USERS_TABLE}(id)`,
   `CREATE INDEX IF NOT EXISTS idx_expenses_user_id ON public.${EXPENSES_TABLE} (user_id)`,
   `INSERT INTO public.${USERS_TABLE} (name) VALUES ('Kishore'), ('Pavithra') ON CONFLICT (name) DO NOTHING`,
+  `DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'public.${EXPENSES_TABLE}'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%type%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.${EXPENSES_TABLE} DROP CONSTRAINT %I', r.conname);
+  END LOOP;
+END $$`,
+  `ALTER TABLE public.${EXPENSES_TABLE} DROP CONSTRAINT IF EXISTS expenses_type_check`,
+  `ALTER TABLE public.${EXPENSES_TABLE} ADD CONSTRAINT expenses_type_check CHECK (type IN ('Expense', 'Income', 'Additional Income'))`,
   ...SAVINGS_SCHEMA,
   ...API_ACCESS_STATEMENTS,
 ];

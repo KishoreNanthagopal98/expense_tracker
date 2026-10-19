@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/lib/auth";
 import { addExpense, deleteExpense, listAllExpenses, listExpenses, SetupError, updateExpense } from "@/lib/expenses";
-import { ExpenseInput } from "@/lib/types";
+import { ExpenseInput, parseEntryType } from "@/lib/types";
 
 function fail(err: unknown) {
   if (err instanceof SetupError) {
@@ -25,7 +25,7 @@ function parseInput(body: Record<string, unknown>): ExpenseInput {
     description: String(body.description).trim(),
     category: String(body.category ?? "Other"),
     amount,
-    type: body.type === "Income" ? "Income" : "Expense",
+    type: parseEntryType(body.type),
     paymentMethod: String(body.paymentMethod ?? ""),
     notes: String(body.notes ?? "").trim(),
     userId,

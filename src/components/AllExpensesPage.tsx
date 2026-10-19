@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppUser, Expense } from "@/lib/types";
+import { AppUser, Expense, isCredit } from "@/lib/types";
 
 const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "INR";
 const money = new Intl.NumberFormat(undefined, { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 });
@@ -97,11 +97,36 @@ export default function AllExpensesPage() {
     let income = 0;
     let spent = 0;
     for (const e of visible) {
-      if (e.type === "Income") income += e.amount;
+      if (isCredit(e.type)) income += e.amount;
       else spent += e.amount;
     }
     return { income, spent, balance: income - spent };
   }, [visible]);
+
+  const spendingByCategory = useMemo(() => {
+    const byCategory = new Map<string, number>();
+    let spent = 0;
+    for (const e of expenses) {
+      if (isCredit(e.type)) continue;
+      if (startDate && e.date < startDate) continue;
+      if (endDate && e.date > endDate) continue;
+      spent += e.amount;
+      byCategory.set(e.category, (byCategory.get(e.category) ?? 0) + e.amount);
+    }
+    return {
+      spent,
+      categories: [...byCategory.entries()].sort((a, b) => b[1] - a[1]),
+    };
+  }, [expenses, startDate, endDate]);
+
+  const rangeLabel =
+    startDate && endDate
+      ? `${startDate} – ${endDate}`
+      : startDate
+        ? `From ${startDate}`
+        : endDate
+          ? `Through ${endDate}`
+          : "All dates";
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
@@ -129,6 +154,35 @@ export default function AllExpensesPage() {
         <Stat label="Income" value={totals.income} tone="text-emerald-600 dark:text-emerald-400" />
         <Stat label="Expenses" value={totals.spent} tone="text-rose-600 dark:text-rose-400" />
         <Stat label="Balance" value={totals.balance} tone={totals.balance >= 0 ? "text-zinc-900 dark:text-zinc-100" : "text-rose-600 dark:text-rose-400"} />
+      </section>
+
+      <section className="mb-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-medium">Spending by category</h2>
+          <p className="text-sm text-zinc-500">{rangeLabel}</p>
+        </div>
+        {spendingByCategory.categories.length === 0 ? (
+          <p className="text-sm text-zinc-500">No expenses in this date range.</p>
+        ) : (
+          <ul className="space-y-3">
+            {spendingByCategory.categories.map(([cat, amt]) => (
+              <li key={cat}>
+                <div className="mb-1 flex justify-between gap-3 text-sm">
+                  <span>{cat}</span>
+                  <span className="tabular-nums text-zinc-600 dark:text-zinc-400">
+                    {money.format(amt)} · {Math.round((amt / spendingByCategory.spent) * 100)}%
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                  <div
+                    className="h-full rounded-full bg-emerald-500"
+                    style={{ width: `${(amt / spendingByCategory.categories[0][1]) * 100}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
@@ -171,9 +225,10 @@ export default function AllExpensesPage() {
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">Category / type</span>
               <select className={input} value={filter} onChange={(e) => setFilter(e.target.value)}>
-                <option>All</option>
-                <option>Expense</option>
-                <option>Income</option>
+                <option value="All">All</option>
+                <option value="Expense">Expense</option>
+                <option value="Income">Salary</option>
+                <option value="Additional Income">Additional income</option>
                 {categories.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -220,9 +275,9 @@ export default function AllExpensesPage() {
                     </td>
                     <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{e.paymentMethod}</td>
                     <td
-                      className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${e.type === "Income" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                      className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${isCredit(e.type) ? "text-emerald-600 dark:text-emerald-400" : ""}`}
                     >
-                      {e.type === "Income" ? "+" : "−"}
+                      {isCredit(e.type) ? "+" : "−"}
                       {money.format(e.amount)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
