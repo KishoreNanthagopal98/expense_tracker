@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import DatePicker from "@/components/DatePicker";
+import Spinner from "@/components/Spinner";
 import {
   clearSavingsUnlockToken,
   savingsUnlockHeaders,
 } from "@/lib/savings-unlock-client";
+import { formatIndianAmount, money, parseIndianAmount } from "@/lib/indian-amount";
 import { AppUser, Saving, SavingInput } from "@/lib/types";
 
 const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "INR";
-const money = new Intl.NumberFormat(undefined, { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 });
 
 const input =
   "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
@@ -96,7 +97,7 @@ export default function SavingsPage() {
       userId: entry.userId,
       notes: entry.notes,
     });
-    setAmountText(String(entry.amount));
+    setAmountText(formatIndianAmount(String(entry.amount)));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -105,7 +106,7 @@ export default function SavingsPage() {
     setSaving(true);
     setError(null);
     try {
-      const payload = { ...form, amount: Number(amountText) };
+      const payload = { ...form, amount: parseIndianAmount(amountText) };
       const res = await fetch("/api/savings", {
         method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", ...savingsUnlockHeaders() },
@@ -168,6 +169,9 @@ export default function SavingsPage() {
         </div>
       )}
 
+      {loading ? (
+        <Spinner label="Loading savings…" />
+      ) : (
       <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-flare/40 bg-flare/15 p-5 sm:col-span-1">
           <div className="text-sm text-flare">Total savings now</div>
@@ -178,6 +182,7 @@ export default function SavingsPage() {
         <Stat label="Total deposited" value={totals.deposited} tone="text-flare" />
         <Stat label="Total withdrawn" value={totals.withdrawn} tone="text-rose-300" />
       </section>
+      )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[360px_1fr]">
         <aside>
@@ -234,12 +239,11 @@ export default function SavingsPage() {
               <Field label={`Amount (${CURRENCY})`}>
                 <input
                   className={input}
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  step="0.01"
-                  min="0.01"
+                  placeholder="1,00,000"
                   value={amountText}
-                  onChange={(e) => setAmountText(e.target.value)}
+                  onChange={(e) => setAmountText(formatIndianAmount(e.target.value))}
                   required
                 />
               </Field>
@@ -273,7 +277,7 @@ export default function SavingsPage() {
             </h2>
           </div>
           {loading ? (
-            <p className="p-8 text-center text-sm text-muted">Loading savings…</p>
+            <Spinner label="Loading savings…" />
           ) : savings.length === 0 ? (
             <p className="p-8 text-center text-sm text-muted">No savings recorded yet.</p>
           ) : (

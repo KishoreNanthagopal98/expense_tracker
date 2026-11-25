@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Spinner from "@/components/Spinner";
 import { AppUser } from "@/lib/types";
 
 const input =
@@ -110,7 +111,7 @@ export default function SettingsPage() {
           <h2 className="font-medium">Users</h2>
         </div>
         {loading ? (
-          <p className="p-6 text-sm text-muted">Loading users…</p>
+          <Spinner label="Loading users…" />
         ) : users.length === 0 ? (
           <p className="p-6 text-sm text-muted">No users yet. Add one above.</p>
         ) : (

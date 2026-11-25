@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Spinner from "@/components/Spinner";
+import { money } from "@/lib/indian-amount";
 import { AppUser, Expense, isCredit } from "@/lib/types";
-
-const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "INR";
-const money = new Intl.NumberFormat(undefined, { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 });
 
 const input =
   "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
@@ -150,11 +149,15 @@ export default function AllExpensesPage() {
         </div>
       )}
 
+      {loading ? (
+        <Spinner label="Loading expenses…" />
+      ) : (
       <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label="Income" value={totals.income} tone="text-flare" />
         <Stat label="Expenses" value={totals.spent} tone="text-rose-300" />
         <Stat label="Balance" value={totals.balance} tone={totals.balance >= 0 ? "text-silk" : "text-rose-300"} />
       </section>
+      )}
 
       <section className="mb-6 rounded-xl border border-line bg-card p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
@@ -242,7 +245,7 @@ export default function AllExpensesPage() {
         </div>
 
         {loading ? (
-          <p className="p-8 text-center text-sm text-muted">Loading expenses…</p>
+          <Spinner label="Loading expenses…" />
         ) : visible.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted">
             {expenses.length === 0 ? "No expenses recorded yet." : "No entries match your filter."}

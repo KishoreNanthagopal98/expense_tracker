@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSavingsAccess } from "@/lib/auth";
 import { addSaving, computeBalance, deleteSaving, listSavings, SetupError, updateSaving } from "@/lib/savings";
+import { parseIndianAmount } from "@/lib/indian-amount";
 import { SavingInput } from "@/lib/types";
 
 function fail(err: unknown) {
@@ -13,7 +14,7 @@ function fail(err: unknown) {
 }
 
 function parseInput(body: Record<string, unknown>): SavingInput {
-  const amount = Number(body.amount);
+  const amount = parseIndianAmount(body.amount);
   const date = String(body.date ?? "");
   const userId = String(body.userId ?? "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("A valid date is required");

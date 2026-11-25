@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/lib/auth";
 import { addExpense, deleteExpense, listAllExpenses, listExpenses, SetupError, updateExpense } from "@/lib/expenses";
+import { parseIndianAmount } from "@/lib/indian-amount";
 import { ExpenseInput, parseEntryType } from "@/lib/types";
 
 function fail(err: unknown) {
@@ -13,7 +14,7 @@ function fail(err: unknown) {
 }
 
 function parseInput(body: Record<string, unknown>): ExpenseInput {
-  const amount = Number(body.amount);
+  const amount = parseIndianAmount(body.amount);
   const date = String(body.date ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("A valid date is required");
   if (!String(body.description ?? "").trim()) throw new Error("Description is required");

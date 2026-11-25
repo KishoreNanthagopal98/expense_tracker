@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import DatePicker from "@/components/DatePicker";
+import Spinner from "@/components/Spinner";
+import { formatIndianAmount, money, parseIndianAmount } from "@/lib/indian-amount";
 import { AppUser, CATEGORIES, Expense, ExpenseInput, isCredit, PAYMENT_METHODS } from "@/lib/types";
 
 const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "INR";
-const money = new Intl.NumberFormat(undefined, { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 });
 
 function defaultDate() {
   return new Date().toISOString().slice(0, 10);
@@ -45,6 +46,8 @@ export default function ExpenseApp() {
   const [setupNeeded, setSetupNeeded] = useState(false);
   const [form, setForm] = useState<ExpenseInput>(() => blankForm());
   const [amountText, setAmountText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [users, setUsers] = useState<AppUser[]>([]);
   const typeTrackRef = useRef<HTMLDivElement>(null);
   const [typeIndicator, setTypeIndicator] = useState({ top: 0, left: 0, width: 0, height: 0, ready: false });
@@ -102,14 +105,32 @@ export default function ExpenseApp() {
   }, [form.type]);
 
   useEffect(() => {
-    if (users.length > 0 && !form.userId) {
+    if (!editingId && users.length > 0 && !form.userId) {
       setForm((f) => ({ ...f, userId: users[0].id }));
     }
-  }, [users, form.userId]);
+  }, [users, form.userId, editingId]);
 
   function resetForm() {
+    setEditingId(null);
     setForm(blankForm(users[0]?.id ?? ""));
     setAmountText("");
+  }
+
+  function startEdit(entry: Expense) {
+    setEditingId(entry.id);
+    setConfirmDelete(null);
+    setForm({
+      date: /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : defaultDate(),
+      description: entry.description,
+      category: entry.category,
+      amount: entry.amount,
+      type: entry.type,
+      paymentMethod: entry.paymentMethod,
+      notes: entry.notes,
+      userId: entry.userId,
+    });
+    setAmountText(formatIndianAmount(String(entry.amount)));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function submit(ev: FormEvent) {
@@ -117,11 +138,11 @@ export default function ExpenseApp() {
     setSaving(true);
     setError(null);
     try {
-      const payload = { ...form, amount: Number(amountText) };
+      const payload = { ...form, amount: parseIndianAmount(amountText) };
       const res = await fetch("/api/expenses", {
-        method: "POST",
+        method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(editingId ? { ...payload, id: editingId, month: form.date.slice(0, 7) } : payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -134,7 +155,26 @@ export default function ExpenseApp() {
     }
   }
 
+  async function remove(id: string) {
+    setConfirmDelete(null);
+    setError(null);
+    const res = await fetch(`/api/expenses?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!res.ok) {
+      const data = await res.json();
+      setError(data.error ?? "Failed to delete");
+      return;
+    }
+    if (editingId === id) resetForm();
+    await load();
+  }
+
   const { lastSalary, entries: periodExpenses } = useMemo(() => sinceLastSalary(expenses), [expenses]);
+
+  const recent = useMemo(() => {
+    return [...periodExpenses]
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+      .slice(0, 15);
+  }, [periodExpenses]);
 
   const totals = useMemo(() => {
     let income = 0;
@@ -152,7 +192,7 @@ export default function ExpenseApp() {
   }, [periodExpenses]);
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-6 text-center">
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Add Expense / Income</h1>
@@ -174,8 +214,8 @@ export default function ExpenseApp() {
         </div>
       )}
 
-      <form onSubmit={submit} className="mb-8 space-y-3 rounded-xl border border-line bg-card p-5">
-            <h2 className="text-center font-medium">Add Expense / Income</h2>
+      <form onSubmit={submit} className="mx-auto mb-8 max-w-xl space-y-3 rounded-xl border border-line bg-card p-5">
+            <h2 className="text-center font-medium">{editingId ? "Edit entry" : "Add Expense / Income"}</h2>
             <div ref={typeTrackRef} className="relative grid grid-cols-1 gap-1 rounded-lg bg-card-2 p-1 sm:grid-cols-3">
               <span
                 aria-hidden
@@ -242,7 +282,15 @@ export default function ExpenseApp() {
             </Field>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label={`Amount (${CURRENCY})`}>
-                <input className={input} type="number" inputMode="decimal" step="0.01" min="0.01" value={amountText} onChange={(e) => setAmountText(e.target.value)} required />
+                <input
+                  className={input}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="1,00,000"
+                  value={amountText}
+                  onChange={(e) => setAmountText(formatIndianAmount(e.target.value))}
+                  required
+                />
               </Field>
               <Field label="Date">
                 <DatePicker value={form.date} onChange={(date) => setForm({ ...form, date })} required />
@@ -274,16 +322,25 @@ export default function ExpenseApp() {
             </Field>
             <div className="flex gap-2 pt-1">
               <button disabled={saving || setupNeeded || users.length === 0} className="cta flex-1 px-4 py-2 text-sm disabled:opacity-50">
-                {saving ? "Saving…" : form.type === "Expense" ? "Add expense" : "Add income"}
+                {saving ? "Saving…" : editingId ? "Save changes" : form.type === "Expense" ? "Add expense" : "Add income"}
               </button>
+              {editingId && (
+                <button type="button" onClick={resetForm} className="rounded-lg border border-line px-4 py-2 text-sm text-silk">
+                  Cancel
+                </button>
+              )}
             </div>
           </form>
 
-      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat label="Income" value={loading ? 0 : totals.income} tone="text-flare" />
-        <Stat label="Expenses" value={loading ? 0 : totals.spent} tone="text-rose-300" />
-        <Stat label="Balance" value={loading ? 0 : totals.balance} tone={!loading && totals.balance < 0 ? "text-rose-300" : "text-silk"} />
-      </section>
+      {loading ? (
+        <Spinner label="Loading totals…" />
+      ) : (
+        <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Stat label="Income" value={totals.income} tone="text-flare" />
+          <Stat label="Expenses" value={totals.spent} tone="text-rose-300" />
+          <Stat label="Balance" value={totals.balance} tone={totals.balance < 0 ? "text-rose-300" : "text-silk"} />
+        </section>
+      )}
 
           <section className="rounded-xl border border-line bg-card p-5">
             <h2 className="mb-4 font-medium">Spending by category</h2>
@@ -307,6 +364,61 @@ export default function ExpenseApp() {
               </ul>
             )}
           </section>
+
+      <section className="mt-8 rounded-xl border border-line bg-card">
+        <div className="border-b border-line p-4">
+          <h2 className="font-medium">
+            Last 15 transactions{" "}
+            <span className="text-sm font-normal text-muted">· {recent.length}</span>
+          </h2>
+        </div>
+        {loading ? (
+          <Spinner label="Loading transactions…" />
+        ) : recent.length === 0 ? (
+          <p className="p-8 text-center text-sm text-muted">No transactions since the last salary yet.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {recent.map((e) => (
+              <li key={e.id} className={`flex items-start justify-between gap-4 px-4 py-3 ${editingId === e.id ? "bg-flare/15" : ""}`}>
+                <div className="min-w-0">
+                  <div className="truncate">{e.description}</div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    {e.date}
+                    {e.user ? ` · ${e.user}` : ""}
+                    {" · "}
+                    {e.type === "Income" ? "Salary" : e.type === "Additional Income" ? "Additional income" : e.category}
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    {confirmDelete === e.id ? (
+                      <>
+                        <button type="button" onClick={() => remove(e.id)} className="rounded-lg border border-rose-400/40 px-3 py-1.5 text-sm font-medium text-rose-300">
+                          Confirm
+                        </button>
+                        <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-lg border border-line px-3 py-1.5 text-sm text-silk">
+                          Keep
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => startEdit(e)} className="rounded-lg border border-line px-3 py-1.5 text-sm text-silk hover:bg-card-2">
+                          Edit
+                        </button>
+                        <button type="button" onClick={() => setConfirmDelete(e.id)} className="rounded-lg border border-rose-400/40 px-3 py-1.5 text-sm text-rose-300 hover:bg-rose-950/40">
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className={`shrink-0 text-sm font-medium tabular-nums whitespace-nowrap ${isCredit(e.type) ? "text-flare" : "text-rose-300"}`}>
+                  {isCredit(e.type) ? "+" : "−"}
+                  {money.format(e.amount)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -315,7 +427,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: stri
   return (
     <div className="rounded-xl border border-line bg-card p-5">
       <div className="text-sm text-muted">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{money.format(value)}</div>
+      <div className={`mt-1 text-xl font-semibold whitespace-nowrap tabular-nums sm:text-2xl ${tone}`}>{money.format(value)}</div>
     </div>
   );
 }

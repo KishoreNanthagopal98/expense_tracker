@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import AuthModal from "@/components/AuthModal";
+import Spinner from "@/components/Spinner";
 import type { SessionUser } from "@/lib/auth-client";
 
 type AuthContextValue = {
@@ -50,7 +51,9 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   if (checking) {
     return (
       <AuthContext.Provider value={{ user: null, logout }}>
-        <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted">Loading…</div>
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <Spinner />
+        </div>
       </AuthContext.Provider>
     );
   }

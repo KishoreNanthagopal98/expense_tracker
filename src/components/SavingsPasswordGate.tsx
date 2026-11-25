@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import Spinner from "@/components/Spinner";
 import {
   clearSavingsUnlockToken,
   readSavingsUnlockToken,
@@ -66,7 +67,11 @@ export default function SavingsPasswordGate({ children }: Props) {
   }
 
   if (!ready) {
-    return <div className="p-8 text-center text-sm text-muted">Loading…</div>;
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Spinner />
+      </div>
+    );
   }
 
   if (!token) {
