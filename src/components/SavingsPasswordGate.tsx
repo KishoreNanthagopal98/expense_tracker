@@ -10,7 +10,7 @@ import {
 } from "@/lib/savings-unlock-client";
 
 const input =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
 
 type Props = {
   children: React.ReactNode;
@@ -66,7 +66,7 @@ export default function SavingsPasswordGate({ children }: Props) {
   }
 
   if (!ready) {
-    return <div className="p-8 text-center text-sm text-zinc-500">Loading…</div>;
+    return <div className="p-8 text-center text-sm text-muted">Loading…</div>;
   }
 
   if (!token) {
@@ -76,12 +76,12 @@ export default function SavingsPasswordGate({ children }: Props) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="savings-auth-title"
-          className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-950"
+          className="w-full max-w-sm rounded-2xl border border-line bg-card p-6 shadow-xl"
         >
-          <h2 id="savings-auth-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+          <h2 id="savings-auth-title" className="text-lg font-semibold text-silk">
             Unlock savings
           </h2>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted">
             Enter your password to view savings{user ? ` (${user.userName})` : ""}. You will be asked again when you
             leave this page or close the tab.
           </p>
@@ -90,7 +90,7 @@ export default function SavingsPasswordGate({ children }: Props) {
             <div>
               <label
                 htmlFor="savings-password"
-                className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+                className="mb-1 block text-sm font-medium text-silk"
               >
                 Password
               </label>
@@ -108,7 +108,7 @@ export default function SavingsPasswordGate({ children }: Props) {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+              <p className="rounded-lg bg-rose-950/50 px-3 py-2 text-sm text-rose-200">
                 {error}
               </p>
             )}
@@ -116,7 +116,7 @@ export default function SavingsPasswordGate({ children }: Props) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="cta w-full px-4 py-2.5 text-sm disabled:opacity-50"
             >
               {submitting ? "Checking…" : "Continue"}
             </button>

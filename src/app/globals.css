@@ -1,22 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #2b1c33;
+  --foreground: #d9d3cc;
+  --cta: #ff8c12;
+  --surface: #3a2644;
+  --surface-2: #4a3356;
+  --line: #5c4668;
+  --muted: #c4bbb2;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-plum: #2b1c33;
+  --color-silk: #d9d3cc;
+  --color-flare: #ff8c12;
+  --color-card: #3a2644;
+  --color-card-2: #4a3356;
+  --color-line: #5c4668;
+  --color-muted: #c4bbb2;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
+  background: var(--background);
 }
 
 body {
@@ -25,6 +35,82 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+.cta {
+  border-radius: 0.5rem;
+  background-color: var(--cta);
+  color: var(--background);
+  font-weight: 500;
+}
+
+.cta:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.cta:disabled {
+  opacity: 0.5;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes menu-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+@keyframes menu-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes menu-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.menu-panel-in,
+.menu-panel-out {
+  transform-origin: bottom right;
+}
+
+.menu-panel-in {
+  animation: menu-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.menu-panel-out {
+  animation: menu-out 180ms ease-in both;
+}
+
+.menu-backdrop-in {
+  animation: menu-fade-in 200ms ease-out both;
+}
+
+.menu-backdrop-out {
+  animation: menu-fade-out 180ms ease-in both;
 }
 
 @supports (-webkit-touch-callout: none) {

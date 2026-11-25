@@ -45,19 +45,16 @@ export interface Saving {
 export type SavingInput = Omit<Saving, "id" | "user">;
 
 export const CATEGORIES = [
+  "Baby expenses",
   "Food & Dining",
   "Groceries",
-  "Rent",
   "Utilities",
-  "Transport",
   "Fuel",
   "Shopping",
   "Health",
   "Education",
   "Entertainment",
-  "Travel",
   "EMI / Loans",
-  "Insurance",
   "Investments",
   "Gifts",
   "Salary",

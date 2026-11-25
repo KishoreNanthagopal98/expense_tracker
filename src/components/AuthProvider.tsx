@@ -50,7 +50,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   if (checking) {
     return (
       <AuthContext.Provider value={{ user: null, logout }}>
-        <div className="flex min-h-[50vh] items-center justify-center text-sm text-zinc-500">Loading…</div>
+        <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted">Loading…</div>
       </AuthContext.Provider>
     );
   }

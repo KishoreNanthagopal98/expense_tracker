@@ -13,7 +13,7 @@ const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "INR";
 const money = new Intl.NumberFormat(undefined, { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 });
 
 const input =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
 
 function blankForm(userId = ""): SavingInput {
   return {
@@ -152,44 +152,44 @@ export default function SavingsPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Savings</h1>
-          <p className="text-sm text-zinc-500">Track deposits and withdrawals</p>
+          <p className="text-sm text-muted">Track deposits and withdrawals</p>
         </div>
         <button
           onClick={load}
-          className="rounded-lg border border-zinc-300 px-3 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          className="rounded-lg border border-line px-3 py-2 text-sm text-silk hover:bg-card-2"
         >
           ↻ Reload
         </button>
       </div>
 
       {error && (
-        <div className="mb-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+        <div className="mb-6 rounded-lg border border-rose-400/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
           {error}
         </div>
       )}
 
       <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm dark:border-emerald-900 dark:bg-emerald-950 sm:col-span-1">
-          <div className="text-sm text-emerald-700 dark:text-emerald-300">Total savings now</div>
-          <div className="mt-1 text-3xl font-semibold tabular-nums text-emerald-800 dark:text-emerald-200">
+        <div className="rounded-xl border border-flare/40 bg-flare/15 p-5 sm:col-span-1">
+          <div className="text-sm text-flare">Total savings now</div>
+          <div className="mt-1 text-3xl font-semibold tabular-nums text-flare">
             {money.format(balance)}
           </div>
         </div>
-        <Stat label="Total deposited" value={totals.deposited} tone="text-emerald-600 dark:text-emerald-400" />
-        <Stat label="Total withdrawn" value={totals.withdrawn} tone="text-rose-600 dark:text-rose-400" />
+        <Stat label="Total deposited" value={totals.deposited} tone="text-flare" />
+        <Stat label="Total withdrawn" value={totals.withdrawn} tone="text-rose-300" />
       </section>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[360px_1fr]">
         <aside>
-          <form onSubmit={submit} className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+          <form onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-card p-5">
             <h2 className="font-medium">{editingId ? "Edit entry" : "Add saving"}</h2>
-            <div className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
+            <div className="grid grid-cols-1 gap-1 rounded-lg bg-card-2 p-1 sm:grid-cols-2">
               {(["Deposit", "Withdrawal"] as const).map((t) => (
                 <button
                   type="button"
                   key={t}
                   onClick={() => setForm((f) => ({ ...f, type: t }))}
-                  className={`rounded-md py-1.5 text-sm ${form.type === t ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-500"}`}
+                  className={`rounded-md py-1.5 text-sm ${form.type === t ? "bg-flare font-medium text-plum shadow-sm" : "text-muted"}`}
                 >
                   {t}
                 </button>
@@ -206,7 +206,7 @@ export default function SavingsPage() {
             </Field>
             <Field label="User">
               {users.length === 0 ? (
-                <p className="text-sm text-amber-700 dark:text-amber-300">
+                <p className="text-sm text-flare">
                   No users yet.{" "}
                   <Link href="/settings" className="underline">
                     Add users in Settings
@@ -230,7 +230,7 @@ export default function SavingsPage() {
                 </select>
               )}
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label={`Amount (${CURRENCY})`}>
                 <input
                   className={input}
@@ -253,12 +253,12 @@ export default function SavingsPage() {
             <div className="flex gap-2 pt-1">
               <button
                 disabled={saving || users.length === 0}
-                className="flex-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="cta flex-1 px-4 py-2 text-sm disabled:opacity-50"
               >
                 {saving ? "Saving…" : editingId ? "Save changes" : "Add saving"}
               </button>
               {editingId && (
-                <button type="button" onClick={cancelEdit} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700">
+                <button type="button" onClick={cancelEdit} className="rounded-lg border border-line px-4 py-2 text-sm text-silk">
                   Cancel
                 </button>
               )}
@@ -266,20 +266,20 @@ export default function SavingsPage() {
           </form>
         </aside>
 
-        <section className="min-w-0 rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="border-b border-zinc-200 p-4 dark:border-zinc-800">
+        <section className="min-w-0 rounded-xl border border-line bg-card">
+          <div className="border-b border-line p-4">
             <h2 className="font-medium">
-              All entries <span className="text-sm font-normal text-zinc-500">· {savings.length}</span>
+              All entries <span className="text-sm font-normal text-muted">· {savings.length}</span>
             </h2>
           </div>
           {loading ? (
-            <p className="p-8 text-center text-sm text-zinc-500">Loading savings…</p>
+            <p className="p-8 text-center text-sm text-muted">Loading savings…</p>
           ) : savings.length === 0 ? (
-            <p className="p-8 text-center text-sm text-zinc-500">No savings recorded yet.</p>
+            <p className="p-8 text-center text-sm text-muted">No savings recorded yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-zinc-500">
+                <thead className="text-left text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th className="px-4 py-3 font-medium">Date</th>
                     <th className="px-4 py-3 font-medium">User</th>
@@ -289,24 +289,24 @@ export default function SavingsPage() {
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                <tbody className="divide-y divide-line">
                   {savings.map((s) => (
-                    <tr key={s.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-600 dark:text-zinc-400">{s.date}</td>
+                    <tr key={s.id} className="hover:bg-card-2">
+                      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-silk/80">{s.date}</td>
                       <td className="whitespace-nowrap px-4 py-3">{s.user || "—"}</td>
                       <td className="px-4 py-3">
                         <div>{s.description}</div>
-                        {s.notes && <div className="text-xs text-zinc-500">{s.notes}</div>}
+                        {s.notes && <div className="text-xs text-muted">{s.notes}</div>}
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-xs ${s.type === "Deposit" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"}`}
+                          className={`rounded-full px-2 py-0.5 text-xs ${s.type === "Deposit" ? "bg-flare/20 text-flare" : "bg-rose-950/50 text-rose-300"}`}
                         >
                           {s.type}
                         </span>
                       </td>
                       <td
-                        className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${s.type === "Deposit" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
+                        className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${s.type === "Deposit" ? "text-flare" : "text-rose-300"}`}
                       >
                         {s.type === "Deposit" ? "+" : "−"}
                         {money.format(s.amount)}
@@ -314,19 +314,19 @@ export default function SavingsPage() {
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         {confirmDelete === s.id ? (
                           <span className="inline-flex gap-2">
-                            <button onClick={() => remove(s.id)} className="text-xs font-medium text-rose-600">
+                            <button onClick={() => remove(s.id)} className="text-xs font-medium text-rose-300">
                               Confirm
                             </button>
-                            <button onClick={() => setConfirmDelete(null)} className="text-xs text-zinc-500">
+                            <button onClick={() => setConfirmDelete(null)} className="text-xs text-muted">
                               Cancel
                             </button>
                           </span>
                         ) : (
                           <span className="inline-flex gap-3">
-                            <button onClick={() => startEdit(s)} className="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+                            <button onClick={() => startEdit(s)} className="text-xs text-muted hover:text-silk">
                               Edit
                             </button>
-                            <button onClick={() => setConfirmDelete(s.id)} className="text-xs text-zinc-500 hover:text-rose-600">
+                            <button onClick={() => setConfirmDelete(s.id)} className="text-xs text-muted hover:text-rose-300">
                               Delete
                             </button>
                           </span>
@@ -346,8 +346,8 @@ export default function SavingsPage() {
 
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="text-sm text-zinc-500">{label}</div>
+    <div className="rounded-xl border border-line bg-card p-5">
+      <div className="text-sm text-muted">{label}</div>
       <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{money.format(value)}</div>
     </div>
   );
@@ -356,7 +356,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: stri
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-silk/80">{label}</span>
       {children}
     </label>
   );

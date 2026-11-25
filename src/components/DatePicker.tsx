@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 const field =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
 
 type DatePickerProps = {
   value: string;
@@ -104,14 +104,14 @@ export default function DatePicker({ value, onChange, required }: DatePickerProp
         <div
           role="dialog"
           aria-label="Choose date"
-          className="absolute left-0 z-50 mt-2 w-[min(100vw-2rem,18rem)] rounded-xl border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-950"
+          className="absolute inset-x-0 top-full z-50 mt-2 box-border max-h-[calc(100dvh-1rem)] w-full overflow-x-hidden overflow-y-auto rounded-xl border border-line bg-card p-2 shadow-lg"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <button
               type="button"
               aria-label="Previous month"
               onClick={() => setViewMonth((m) => addMonths(m, -1))}
-              className="rounded-md px-2 py-1 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded-md px-2 py-1 text-sm text-silk hover:bg-card-2"
             >
               ←
             </button>
@@ -122,13 +122,13 @@ export default function DatePicker({ value, onChange, required }: DatePickerProp
               type="button"
               aria-label="Next month"
               onClick={() => setViewMonth((m) => addMonths(m, 1))}
-              className="rounded-md px-2 py-1 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded-md px-2 py-1 text-sm text-silk hover:bg-card-2"
             >
               →
             </button>
           </div>
 
-          <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+          <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-[10px] font-medium uppercase tracking-wide text-muted">
             {WEEKDAYS.map((day) => (
               <div key={day} className="py-1">
                 {day}
@@ -136,7 +136,7 @@ export default function DatePicker({ value, onChange, required }: DatePickerProp
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-0.5">
             {days.map((cell, i) =>
               cell ? (
                 <button
@@ -146,10 +146,10 @@ export default function DatePicker({ value, onChange, required }: DatePickerProp
                     onChange(cell.iso);
                     setOpen(false);
                   }}
-                  className={`rounded-md py-1.5 text-sm tabular-nums transition-colors ${
+                  className={`px-0 py-1.5 text-xs tabular-nums transition-colors ${
                     cell.iso === value
-                      ? "bg-emerald-600 font-medium text-white"
-                      : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                      ? "rounded-md bg-flare font-medium text-plum"
+                      : "rounded-md hover:bg-card-2"
                   }`}
                 >
                   {cell.day}
@@ -160,21 +160,21 @@ export default function DatePicker({ value, onChange, required }: DatePickerProp
             )}
           </div>
 
-          <div className="mt-3 flex justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <div className="mt-3 flex justify-between gap-2 border-t border-line pt-3">
             <button
               type="button"
               onClick={() => {
                 onChange(toIso(new Date()));
                 setOpen(false);
               }}
-              className="text-xs font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
+              className="text-xs font-medium text-flare"
             >
               Today
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+              className="text-xs text-muted hover:text-silk"
             >
               Close
             </button>
@@ -187,7 +187,7 @@ export default function DatePicker({ value, onChange, required }: DatePickerProp
 
 function CalendarIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="shrink-0 text-zinc-500" aria-hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="shrink-0 text-muted" aria-hidden>
       <rect x="3" y="4.5" width="18" height="16" rx="2" />
       <path d="M8 3v3M16 3v3M3 9.5h18" />
     </svg>

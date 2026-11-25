@@ -5,7 +5,7 @@ import { AppUser } from "@/lib/types";
 import type { SessionUser } from "@/lib/auth-client";
 
 const input =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
 
 type Props = {
   onAuthenticated: (user: SessionUser) => void;
@@ -70,18 +70,18 @@ export default function AuthModal({ onAuthenticated }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
-        className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="w-full max-w-sm rounded-2xl border border-line bg-card p-6 shadow-xl"
       >
-        <h2 id="auth-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+        <h2 id="auth-title" className="text-lg font-semibold text-silk">
           Sign in
         </h2>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-1 text-sm text-muted">
           Choose your name and enter your password to continue.
         </p>
 
         <form onSubmit={submit} className="mt-5 space-y-4">
           <div>
-            <label htmlFor="auth-user" className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            <label htmlFor="auth-user" className="mb-1 block text-sm font-medium text-silk">
               User
             </label>
             <select
@@ -102,7 +102,7 @@ export default function AuthModal({ onAuthenticated }: Props) {
           </div>
 
           <div>
-            <label htmlFor="auth-password" className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            <label htmlFor="auth-password" className="mb-1 block text-sm font-medium text-silk">
               Password
             </label>
             <input
@@ -118,7 +118,7 @@ export default function AuthModal({ onAuthenticated }: Props) {
           </div>
 
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+            <p className="rounded-lg bg-rose-950/50 px-3 py-2 text-sm text-rose-200">
               {error}
             </p>
           )}
@@ -126,7 +126,7 @@ export default function AuthModal({ onAuthenticated }: Props) {
           <button
             type="submit"
             disabled={submitting || loadingUsers || !userId}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="cta w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
             {submitting ? "Signing in…" : "Continue"}
           </button>

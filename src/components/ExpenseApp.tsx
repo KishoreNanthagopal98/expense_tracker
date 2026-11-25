@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import DatePicker from "@/components/DatePicker";
 import { AppUser, CATEGORIES, Expense, ExpenseInput, isCredit, PAYMENT_METHODS } from "@/lib/types";
 
@@ -26,7 +26,7 @@ function blankForm(userId = ""): ExpenseInput {
 }
 
 const input =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
 
 function sinceLastSalary(all: Expense[]) {
   const lastSalary = [...all]
@@ -45,11 +45,9 @@ export default function ExpenseApp() {
   const [setupNeeded, setSetupNeeded] = useState(false);
   const [form, setForm] = useState<ExpenseInput>(() => blankForm());
   const [amountText, setAmountText] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [filter, setFilter] = useState("All");
-  const [search, setSearch] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [users, setUsers] = useState<AppUser[]>([]);
+  const typeTrackRef = useRef<HTMLDivElement>(null);
+  const [typeIndicator, setTypeIndicator] = useState({ top: 0, left: 0, width: 0, height: 0, ready: false });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -81,31 +79,37 @@ export default function ExpenseApp() {
     load();
   }, [load]);
 
+  useLayoutEffect(() => {
+    const track = typeTrackRef.current;
+    if (!track) return;
+    function place() {
+      const current = typeTrackRef.current;
+      const active = current?.querySelector<HTMLButtonElement>("[data-active='true']");
+      if (!current || !active) return;
+      const trackRect = current.getBoundingClientRect();
+      const rect = active.getBoundingClientRect();
+      setTypeIndicator({
+        top: rect.top - trackRect.top,
+        left: rect.left - trackRect.left,
+        width: rect.width,
+        height: rect.height,
+        ready: true,
+      });
+    }
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [form.type]);
+
   useEffect(() => {
-    if (!editingId && users.length > 0 && !form.userId) {
+    if (users.length > 0 && !form.userId) {
       setForm((f) => ({ ...f, userId: users[0].id }));
     }
-  }, [users, editingId, form.userId]);
+  }, [users, form.userId]);
 
-  function cancelEdit() {
-    setEditingId(null);
+  function resetForm() {
     setForm(blankForm(users[0]?.id ?? ""));
     setAmountText("");
-  }
-
-  function startEdit(e: Expense) {
-    setEditingId(e.id);
-    setForm({
-      description: e.description,
-      category: e.category,
-      amount: e.amount,
-      type: e.type,
-      paymentMethod: e.paymentMethod,
-      notes: e.notes,
-      userId: e.userId,
-      date: /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : defaultDate() });
-    setAmountText(String(e.amount));
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function submit(ev: FormEvent) {
@@ -115,34 +119,18 @@ export default function ExpenseApp() {
     try {
       const payload = { ...form, amount: Number(amountText) };
       const res = await fetch("/api/expenses", {
-        method: editingId ? "PUT" : "POST",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          editingId ? { ...payload, id: editingId, month: form.date.slice(0, 7) } : payload
-        ),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      cancelEdit();
+      resetForm();
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function remove(id: string) {
-    setConfirmDelete(null);
-    setError(null);
-    const prev = expenses;
-    setExpenses((list) => list.filter((e) => e.id !== id));
-    const res = await fetch(`/api/expenses?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!res.ok) {
-      setExpenses(prev);
-      setError((await res.json()).error ?? "Failed to delete");
-    } else {
-      load();
     }
   }
 
@@ -163,50 +151,42 @@ export default function ExpenseApp() {
     return { income, spent, balance: income - spent, categories };
   }, [periodExpenses]);
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return periodExpenses
-      .filter((e) => filter === "All" || e.category === filter || e.type === filter)
-      .filter((e) => !q || `${e.description} ${e.notes} ${e.category} ${e.user}`.toLowerCase().includes(q))
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [periodExpenses, filter, search]);
-
-  const usedCategories = useMemo(() => [...new Set(periodExpenses.map((e) => e.category))].sort(), [periodExpenses]);
-
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto w-full max-w-xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mb-6 text-center">
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Add Expense / Income</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted">
             {lastSalary
-              ? `Showing entries since last salary · ${lastSalary.date} · ${lastSalary.description}`
-              : "Showing all entries (no salary recorded yet)"}
+              ? `Totals since last salary · ${lastSalary.date} · ${lastSalary.description}`
+              : "Totals for every entry (no salary recorded yet)"}
           </p>
         </div>
-        <button onClick={load} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800" title="Reload">
+        <button onClick={load} className="mt-3 rounded-lg border border-line px-3 py-2 text-sm text-silk hover:bg-card-2" title="Reload">
           ↻ Reload
         </button>
       </div>
 
       {setupNeeded && <SetupNotice message={error} />}
       {error && !setupNeeded && (
-        <div className="mb-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+        <div className="mb-6 rounded-lg border border-rose-400/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
           {error}
         </div>
       )}
 
-      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat label="Income" value={totals.income} tone="text-emerald-600 dark:text-emerald-400" />
-        <Stat label="Expenses" value={totals.spent} tone="text-rose-600 dark:text-rose-400" />
-        <Stat label="Balance" value={totals.balance} tone={totals.balance >= 0 ? "text-zinc-900 dark:text-zinc-100" : "text-rose-600 dark:text-rose-400"} />
-      </section>
-
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[360px_1fr]">
-        <aside className="space-y-8">
-          <form onSubmit={submit} className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-            <h2 className="font-medium">{editingId ? "Edit entry" : "Add entry"}</h2>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
+      <form onSubmit={submit} className="mb-8 space-y-3 rounded-xl border border-line bg-card p-5">
+            <h2 className="text-center font-medium">Add Expense / Income</h2>
+            <div ref={typeTrackRef} className="relative grid grid-cols-1 gap-1 rounded-lg bg-card-2 p-1 sm:grid-cols-3">
+              <span
+                aria-hidden
+                className={`pointer-events-none absolute rounded-md bg-flare shadow-sm transition-all duration-300 ease-out ${typeIndicator.ready ? "opacity-100" : "opacity-0"}`}
+                style={{
+                  top: typeIndicator.top,
+                  left: typeIndicator.left,
+                  width: typeIndicator.width,
+                  height: typeIndicator.height,
+                }}
+              />
               {(
                 [
                   ["Expense", "Expense"],
@@ -217,6 +197,7 @@ export default function ExpenseApp() {
                 <button
                   type="button"
                   key={type}
+                  data-active={form.type === type}
                   onClick={() =>
                     setForm((f) => ({
                       ...f,
@@ -229,7 +210,7 @@ export default function ExpenseApp() {
                             : f.category,
                     }))
                   }
-                  className={`rounded-md px-1 py-1.5 text-xs sm:text-sm ${form.type === type ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-500"}`}
+                  className={`relative z-10 rounded-md px-1 py-1.5 text-xs transition-colors duration-300 sm:text-sm ${form.type === type ? "font-medium text-plum" : "text-muted"}`}
                 >
                   {label}
                 </button>
@@ -240,7 +221,7 @@ export default function ExpenseApp() {
             </Field>
             <Field label="User">
               {users.length === 0 ? (
-                <p className="text-sm text-amber-700 dark:text-amber-300">
+                <p className="text-sm text-flare">
                   No users yet.{" "}
                   <Link href="/settings" className="underline">
                     Add users in Settings
@@ -259,7 +240,7 @@ export default function ExpenseApp() {
                 </select>
               )}
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label={`Amount (${CURRENCY})`}>
                 <input className={input} type="number" inputMode="decimal" step="0.01" min="0.01" value={amountText} onChange={(e) => setAmountText(e.target.value)} required />
               </Field>
@@ -267,7 +248,7 @@ export default function ExpenseApp() {
                 <DatePicker value={form.date} onChange={(date) => setForm({ ...form, date })} required />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Category">
                 <select
                   className={input}
@@ -292,126 +273,48 @@ export default function ExpenseApp() {
               <textarea className={input} rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </Field>
             <div className="flex gap-2 pt-1">
-              <button disabled={saving || setupNeeded || users.length === 0} className="flex-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
-                {saving ? "Saving…" : editingId ? "Save changes" : form.type === "Expense" ? "Add expense" : "Add income"}
+              <button disabled={saving || setupNeeded || users.length === 0} className="cta flex-1 px-4 py-2 text-sm disabled:opacity-50">
+                {saving ? "Saving…" : form.type === "Expense" ? "Add expense" : "Add income"}
               </button>
-              {editingId && (
-                <button type="button" onClick={() => cancelEdit()} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700">
-                  Cancel
-                </button>
-              )}
             </div>
           </form>
 
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Stat label="Income" value={loading ? 0 : totals.income} tone="text-flare" />
+        <Stat label="Expenses" value={loading ? 0 : totals.spent} tone="text-rose-300" />
+        <Stat label="Balance" value={loading ? 0 : totals.balance} tone={!loading && totals.balance < 0 ? "text-rose-300" : "text-silk"} />
+      </section>
+
+          <section className="rounded-xl border border-line bg-card p-5">
             <h2 className="mb-4 font-medium">Spending by category</h2>
             {totals.categories.length === 0 ? (
-              <p className="text-sm text-zinc-500">No expenses yet.</p>
+              <p className="text-sm text-muted">No expenses yet.</p>
             ) : (
               <ul className="space-y-3">
                 {totals.categories.map(([cat, amt]) => (
                   <li key={cat}>
                     <div className="mb-1 flex justify-between text-sm">
                       <span>{cat}</span>
-                      <span className="tabular-nums text-zinc-600 dark:text-zinc-400">
+                      <span className="tabular-nums text-silk/80">
                         {money.format(amt)} · {Math.round((amt / totals.spent) * 100)}%
                       </span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${(amt / totals.categories[0][1]) * 100}%` }} />
+                    <div className="h-2 overflow-hidden rounded-full bg-card-2">
+                      <div className="h-full rounded-full bg-flare" style={{ width: `${(amt / totals.categories[0][1]) * 100}%` }} />
                     </div>
                   </li>
                 ))}
               </ul>
             )}
           </section>
-        </aside>
-
-        <section className="min-w-0 rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex flex-wrap items-center gap-3 border-b border-zinc-200 p-4 dark:border-zinc-800">
-            <h2 className="mr-auto font-medium">
-              Current period <span className="text-sm font-normal text-zinc-500">· {periodExpenses.length} entries</span>
-            </h2>
-            <input className={`${input} w-40`} placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <select className={`${input} w-44`} value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="All">All</option>
-              <option value="Expense">Expense</option>
-              <option value="Income">Salary</option>
-              <option value="Additional Income">Additional income</option>
-              {usedCategories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-
-          {loading ? (
-            <p className="p-8 text-center text-sm text-zinc-500">Loading expenses…</p>
-          ) : visible.length === 0 ? (
-            <p className="p-8 text-center text-sm text-zinc-500">
-              {periodExpenses.length === 0 ? "No entries since the last salary yet." : "No entries match your filter."}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-zinc-500">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Date</th>
-                    <th className="px-4 py-3 font-medium">User</th>
-                    <th className="px-4 py-3 font-medium">Description</th>
-                    <th className="px-4 py-3 font-medium">Category</th>
-                    <th className="px-4 py-3 font-medium">Paid via</th>
-                    <th className="px-4 py-3 text-right font-medium">Amount</th>
-                    <th className="px-4 py-3" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {visible.map((e) => (
-                    <tr key={e.id} className={editingId === e.id ? "bg-emerald-50 dark:bg-emerald-950/40" : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}>
-                      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-600 dark:text-zinc-400">{e.date}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-zinc-700 dark:text-zinc-300">{e.user || "—"}</td>
-                      <td className="px-4 py-3">
-                        <div>{e.description}</div>
-                        {e.notes && <div className="text-xs text-zinc-500">{e.notes}</div>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">
-                          {e.type === "Income" ? "Salary" : e.type === "Additional Income" ? "Additional income" : e.category}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{e.paymentMethod}</td>
-                      <td className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${isCredit(e.type) ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
-                        {isCredit(e.type) ? "+" : "−"}
-                        {money.format(e.amount)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        {confirmDelete === e.id ? (
-                          <span className="inline-flex gap-2">
-                            <button onClick={() => remove(e.id)} className="text-xs font-medium text-rose-600">Confirm</button>
-                            <button onClick={() => setConfirmDelete(null)} className="text-xs text-zinc-500">Keep</button>
-                          </span>
-                        ) : (
-                          <span className="inline-flex gap-3">
-                            <button onClick={() => startEdit(e)} className="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">Edit</button>
-                            <button onClick={() => setConfirmDelete(e.id)} className="text-xs text-zinc-500 hover:text-rose-600">Delete</button>
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </div>
     </div>
   );
 }
 
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="text-sm text-zinc-500">{label}</div>
+    <div className="rounded-xl border border-line bg-card p-5">
+      <div className="text-sm text-muted">{label}</div>
       <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{money.format(value)}</div>
     </div>
   );
@@ -420,7 +323,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: stri
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-silk/80">{label}</span>
       {children}
     </label>
   );
@@ -428,7 +331,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function SetupNotice({ message }: { message: string | null }) {
   return (
-    <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+    <div className="mb-6 rounded-xl border border-flare/40 bg-flare/10 p-5 text-sm text-silk">
       <p className="mb-2 font-medium">Connect Supabase</p>
       <p className="mb-3">{message}</p>
       <p>
