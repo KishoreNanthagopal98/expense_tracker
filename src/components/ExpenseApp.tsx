@@ -195,13 +195,10 @@ export default function ExpenseApp() {
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-6 text-center">
         <div>
-          <h1 className="text-xl font-bold tracking-tight sm:text-4xl">Add Expense / Income</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-4xl">Expense Tracker</h1>
+          <p className="text-md text-muted">Track your expenses and income</p>
         </div>
-        <button onClick={load} className="mt-3 rounded-lg border border-line px-3 py-2 text-sm text-silk hover:bg-card-2" title="Reload">
-          ↻ Reload
-        </button>
       </div>
-
       {setupNeeded && <SetupNotice message={error} />}
       {error && !setupNeeded && (
         <div className="mb-6 rounded-lg border border-rose-400/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
@@ -210,123 +207,126 @@ export default function ExpenseApp() {
       )}
 
       <form onSubmit={submit} className="mx-auto mb-8 w-full max-w-xl space-y-3 rounded-xl border border-line bg-card p-5">
-            <h2 className="text-center font-medium">{editingId ? "Edit entry" : "Add Expense / Income"}</h2>
-            <div ref={typeTrackRef} className="relative grid grid-cols-1 gap-1 rounded-lg bg-card-2 p-1 sm:grid-cols-3">
-              <span
-                aria-hidden
-                className={`pointer-events-none absolute rounded-md bg-flare shadow-sm transition-all duration-300 ease-out ${typeIndicator.ready ? "opacity-100" : "opacity-0"}`}
-                style={{
-                  top: typeIndicator.top,
-                  left: typeIndicator.left,
-                  width: typeIndicator.width,
-                  height: typeIndicator.height,
-                }}
-              />
-              {(
-                [
-                  ["Expense", "Expense"],
-                  ["Income", "Salary"],
-                  ["Additional Income", "Additional"],
-                ] as const
-              ).map(([type, label]) => (
-                <button
-                  type="button"
-                  key={type}
-                  data-active={form.type === type}
-                  onClick={() =>
-                    setForm((f) => ({
-                      ...f,
-                      type,
-                      category:
-                        type === "Income"
-                          ? "Salary"
-                          : f.category === "Salary"
-                            ? CATEGORIES[0]
-                            : f.category,
-                    }))
-                  }
-                  className={`relative z-10 rounded-md px-1 py-1.5 text-xs transition-colors duration-300 sm:text-sm ${form.type === type ? "font-medium text-plum" : "text-muted"}`}
-                >
-                  {label}
-                </button>
+        <h2 className="text-center font-medium">{editingId ? "Edit entry" : "Add Expense / Income"}</h2>
+        <div ref={typeTrackRef} className="relative grid grid-cols-1 gap-1 rounded-lg bg-card-2 p-1 sm:grid-cols-3">
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute rounded-md bg-flare shadow-sm transition-all duration-300 ease-out ${typeIndicator.ready ? "opacity-100" : "opacity-0"}`}
+            style={{
+              top: typeIndicator.top,
+              left: typeIndicator.left,
+              width: typeIndicator.width,
+              height: typeIndicator.height,
+            }}
+          />
+          {(
+            [
+              ["Expense", "Expense"],
+              ["Income", "Salary"],
+              ["Additional Income", "Additional"],
+            ] as const
+          ).map(([type, label]) => (
+            <button
+              type="button"
+              key={type}
+              data-active={form.type === type}
+              onClick={() =>
+                setForm((f) => ({
+                  ...f,
+                  type,
+                  category:
+                    type === "Income"
+                      ? "Salary"
+                      : f.category === "Salary"
+                        ? CATEGORIES[0]
+                        : f.category,
+                }))
+              }
+              className={`relative z-10 rounded-md px-1 py-1.5 text-xs transition-colors duration-300 sm:text-sm ${form.type === type ? "font-medium text-plum" : "text-muted"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <Field label="Description">
+          <input className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="e.g. Swiggy dinner" required />
+        </Field>
+        <Field label="User">
+          {users.length === 0 ? (
+            <p className="text-sm text-flare">
+              No users yet.{" "}
+              <Link href="/settings" className="underline">
+                Add users in Settings
+              </Link>
+            </p>
+          ) : (
+            <select className={input} value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })} required>
+              <option value="" disabled>
+                Select user
+              </option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
               ))}
-            </div>
-            <Field label="Description">
-              <input className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="e.g. Swiggy dinner" required />
-            </Field>
-            <Field label="User">
-              {users.length === 0 ? (
-                <p className="text-sm text-flare">
-                  No users yet.{" "}
-                  <Link href="/settings" className="underline">
-                    Add users in Settings
-                  </Link>
-                </p>
-              ) : (
-                <select className={input} value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })} required>
-                  <option value="" disabled>
-                    Select user
-                  </option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label={`Amount (${CURRENCY})`}>
-                <input
-                  className={input}
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="1,00,000"
-                  value={amountText}
-                  onChange={(e) => setAmountText(formatIndianAmount(e.target.value))}
-                  required
-                />
-              </Field>
-              <Field label="Date">
-                <DatePicker value={form.date} onChange={(date) => setForm({ ...form, date })} required />
-              </Field>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Category">
-                <select
-                  className={input}
-                  value={form.type === "Income" ? "Salary" : form.category}
-                  disabled={form.type === "Income"}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                >
-                  {(form.type === "Income" ? ["Salary"] : expenseCategories(form.category)).map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Paid via">
-                <select className={input} value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}>
-                  {[...new Set([...PAYMENT_METHODS, form.paymentMethod])].filter(Boolean).map((p) => (
-                    <option key={p}>{p}</option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-            <Field label="Notes (optional)">
-              <textarea className={input} rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-            </Field>
-            <div className="flex gap-2 pt-1">
-              <button disabled={saving || setupNeeded || users.length === 0} className="cta flex-1 px-4 py-2 text-sm disabled:opacity-50">
-                {saving ? "Saving…" : editingId ? "Save changes" : form.type === "Expense" ? "Add expense" : "Add income"}
-              </button>
-              {editingId && (
-                <button type="button" onClick={resetForm} className="rounded-lg border border-line px-4 py-2 text-sm text-silk">
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-
+            </select>
+          )}
+        </Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label={`Amount (${CURRENCY})`}>
+            <input
+              className={input}
+              type="text"
+              inputMode="decimal"
+              placeholder="1,00,000"
+              value={amountText}
+              onChange={(e) => setAmountText(formatIndianAmount(e.target.value))}
+              required
+            />
+          </Field>
+          <Field label="Date">
+            <DatePicker value={form.date} onChange={(date) => setForm({ ...form, date })} required />
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Category">
+            <select
+              className={input}
+              value={form.type === "Income" ? "Salary" : form.category}
+              disabled={form.type === "Income"}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+            >
+              {(form.type === "Income" ? ["Salary"] : expenseCategories(form.category)).map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Paid via">
+            <select className={input} value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}>
+              {[...new Set([...PAYMENT_METHODS, form.paymentMethod])].filter(Boolean).map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <Field label="Notes (optional)">
+          <textarea className={input} rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+        </Field>
+        <div className="flex gap-2 pt-1">
+          <button disabled={saving || setupNeeded || users.length === 0} className="cta flex-1 px-4 py-2 text-sm disabled:opacity-50">
+            {saving ? "Saving…" : editingId ? "Save changes" : form.type === "Expense" ? "Add expense" : "Add income"}
+          </button>
+          {editingId && (
+            <button type="button" onClick={resetForm} className="rounded-lg border border-line px-4 py-2 text-sm text-silk">
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+      <button onClick={load} className="mx-auto block rounded-lg border border-line px-3 py-2 text-sm text-silk hover:bg-card-2" title="Reload">
+        ↻ Reload
+      </button>
+      <br />
       {loading ? (
         <Spinner label="Loading totals…" />
       ) : (
@@ -337,28 +337,28 @@ export default function ExpenseApp() {
         </section>
       )}
 
-          <section className="rounded-xl border border-line bg-card p-5">
-            <h2 className="mb-4 font-medium">Spending by category</h2>
-            {totals.categories.length === 0 ? (
-              <p className="text-sm text-muted">No expenses yet.</p>
-            ) : (
-              <ul className="space-y-3">
-                {totals.categories.map(([cat, amt]) => (
-                  <li key={cat}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span>{cat}</span>
-                      <span className="tabular-nums text-silk/80">
-                        {money.format(amt)} · {Math.round((amt / totals.spent) * 100)}%
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-card-2">
-                      <div className="h-full rounded-full bg-flare" style={{ width: `${(amt / totals.categories[0][1]) * 100}%` }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+      <section className="rounded-xl border border-line bg-card p-5">
+        <h2 className="mb-4 font-medium">Spending by category</h2>
+        {totals.categories.length === 0 ? (
+          <p className="text-sm text-muted">No expenses yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {totals.categories.map(([cat, amt]) => (
+              <li key={cat}>
+                <div className="mb-1 flex justify-between text-sm">
+                  <span>{cat}</span>
+                  <span className="tabular-nums text-silk/80">
+                    {money.format(amt)} · {Math.round((amt / totals.spent) * 100)}%
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-card-2">
+                  <div className="h-full rounded-full bg-flare" style={{ width: `${(amt / totals.categories[0][1]) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mt-8 rounded-xl border border-line bg-card">
         <div className="border-b border-line p-4">
