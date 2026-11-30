@@ -18,6 +18,7 @@ type ExpenseRow = {
   payment_method: string;
   notes: string;
   user_id: string;
+  created_at?: string;
   users: UserJoin;
 };
 
@@ -54,6 +55,7 @@ function toExpense(row: ExpenseRow): Expense {
     notes: row.notes ?? "",
     userId: row.user_id,
     user: userName(row.users),
+    createdAt: row.created_at ?? "",
   };
 }
 

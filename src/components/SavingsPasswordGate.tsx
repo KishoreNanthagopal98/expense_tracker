@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import Spinner from "@/components/Spinner";
 import {
@@ -19,6 +20,7 @@ type Props = {
 
 export default function SavingsPasswordGate({ children }: Props) {
   const { user } = useAuth();
+  const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState("");
@@ -81,9 +83,19 @@ export default function SavingsPasswordGate({ children }: Props) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="savings-auth-title"
-          className="w-full max-w-sm rounded-2xl border border-line bg-card p-6 shadow-xl"
+          className="relative w-full max-w-sm rounded-2xl border border-line bg-card p-6 shadow-xl"
         >
-          <h2 id="savings-auth-title" className="text-lg font-semibold text-silk">
+          <button
+            type="button"
+            aria-label="Go to home page"
+            onClick={() => router.push("/")}
+            className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-silk hover:bg-card-2"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+            </svg>
+          </button>
+          <h2 id="savings-auth-title" className="pr-8 text-lg font-semibold text-silk">
             Unlock savings
           </h2>
           <p className="mt-1 text-sm text-muted">

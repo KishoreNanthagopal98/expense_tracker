@@ -5,7 +5,7 @@ import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import DatePicker from "@/components/DatePicker";
 import Spinner from "@/components/Spinner";
 import { formatIndianAmount, money, parseIndianAmount } from "@/lib/indian-amount";
-import { AppUser, CATEGORIES, Expense, ExpenseInput, isCredit, PAYMENT_METHODS } from "@/lib/types";
+import { AppUser, CATEGORIES, Expense, ExpenseInput, expenseCategories, isCredit, PAYMENT_METHODS } from "@/lib/types";
 
 const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "INR";
 
@@ -172,7 +172,7 @@ export default function ExpenseApp() {
 
   const recent = useMemo(() => {
     return [...periodExpenses]
-      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
       .slice(0, 15);
   }, [periodExpenses]);
 
@@ -195,12 +195,7 @@ export default function ExpenseApp() {
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-6 text-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Add Expense / Income</h1>
-          <p className="text-sm text-muted">
-            {lastSalary
-              ? `Totals since last salary · ${lastSalary.date} · ${lastSalary.description}`
-              : "Totals for every entry (no salary recorded yet)"}
-          </p>
+          <h1 className="text-xl font-bold tracking-tight sm:text-4xl">Add Expense / Income</h1>
         </div>
         <button onClick={load} className="mt-3 rounded-lg border border-line px-3 py-2 text-sm text-silk hover:bg-card-2" title="Reload">
           ↻ Reload
@@ -214,7 +209,7 @@ export default function ExpenseApp() {
         </div>
       )}
 
-      <form onSubmit={submit} className="mx-auto mb-8 max-w-xl space-y-3 rounded-xl border border-line bg-card p-5">
+      <form onSubmit={submit} className="mx-auto mb-8 w-full max-w-xl space-y-3 rounded-xl border border-line bg-card p-5">
             <h2 className="text-center font-medium">{editingId ? "Edit entry" : "Add Expense / Income"}</h2>
             <div ref={typeTrackRef} className="relative grid grid-cols-1 gap-1 rounded-lg bg-card-2 p-1 sm:grid-cols-3">
               <span
@@ -304,7 +299,7 @@ export default function ExpenseApp() {
                   disabled={form.type === "Income"}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
                 >
-                  {[...new Set([...CATEGORIES, form.type === "Income" ? "Salary" : form.category])].map((c) => (
+                  {(form.type === "Income" ? ["Salary"] : expenseCategories(form.category)).map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>

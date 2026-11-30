@@ -25,9 +25,10 @@ export interface Expense {
   notes: string;
   userId: string;
   user: string;
+  createdAt: string;
 }
 
-export type ExpenseInput = Omit<Expense, "id" | "user">;
+export type ExpenseInput = Omit<Expense, "id" | "user" | "createdAt">;
 
 export type SavingType = "Deposit" | "Withdrawal";
 
@@ -52,14 +53,19 @@ export const CATEGORIES = [
   "Fuel",
   "Shopping",
   "Health",
-  "Education",
   "Entertainment",
   "EMI / Loans",
   "Investments",
-  "Gifts",
-  "Salary",
   "Other",
 ];
+
+const HIDDEN_EXPENSE_CATEGORIES = new Set(["Salary", "Gifts", "Education"]);
+
+export function expenseCategories(current?: string): string[] {
+  const list = CATEGORIES.filter((category) => !HIDDEN_EXPENSE_CATEGORIES.has(category));
+  if (current && !list.includes(current) && !HIDDEN_EXPENSE_CATEGORIES.has(current)) list.push(current);
+  return list;
+}
 
 export const PAYMENT_METHODS = ["UPI", "Cash", "Credit Card", "Debit Card", "Bank Transfer", "Other"];
 

@@ -1,9 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Spinner from "@/components/Spinner";
 import { money } from "@/lib/indian-amount";
 import { AppUser, Expense, isCredit } from "@/lib/types";
+
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function lastSalaryDate(expenses: Expense[]): string {
+  const salary = [...expenses]
+    .filter((e) => e.type === "Income" && e.category === "Salary")
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
+  return salary?.date ?? "";
+}
 
 const input =
   "w-full rounded-lg border border-line bg-plum px-3 py-2 text-sm text-silk outline-none placeholder:text-muted focus:border-flare focus:ring-2 focus:ring-flare/30";
@@ -20,6 +32,7 @@ export default function AllExpensesPage() {
   const [users, setUsers] = useState<AppUser[]>([]);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const appliedDefaultDates = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,6 +60,13 @@ export default function AllExpensesPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (loading || appliedDefaultDates.current) return;
+    appliedDefaultDates.current = true;
+    setStartDate(lastSalaryDate(expenses));
+    setEndDate(todayIso());
+  }, [expenses, loading]);
 
   async function remove(id: string) {
     setConfirmDelete(null);
@@ -87,8 +107,8 @@ export default function AllExpensesPage() {
   function clearFilters() {
     setSearch("");
     setFilter("All");
-    setStartDate("");
-    setEndDate("");
+    setStartDate(lastSalaryDate(expenses));
+    setEndDate(todayIso());
     setUserId("");
   }
 
