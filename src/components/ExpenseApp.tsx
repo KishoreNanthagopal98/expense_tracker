@@ -376,13 +376,15 @@ export default function ExpenseApp() {
             {recent.map((e) => (
               <li key={e.id} className={`flex items-start justify-between gap-4 px-4 py-3 ${editingId === e.id ? "bg-flare/15" : ""}`}>
                 <div className="min-w-0">
-                  <div className="truncate">{e.description}</div>
-                  <div className="mt-0.5 text-xs text-muted">
-                    {e.date}
-                    {e.user ? ` · ${e.user}` : ""}
-                    {" · "}
-                    {e.type === "Income" ? "Salary" : e.type === "Additional Income" ? "Additional income" : e.category}
+                  <div className="truncate">
+                    <span className="font-bold text-silk">{e.description}</span>
+                    <span className="text-muted">
+                      {" · "}
+                      {e.type === "Income" ? "Salary" : e.type === "Additional Income" ? "Additional income" : e.category}
+                    </span>
                   </div>
+                  {e.user ? <div className="truncate text-silk">{e.user}</div> : null}
+                  <div className="mt-0.5 text-xs text-muted">{e.date}</div>
                   <div className="mt-2 flex gap-2">
                     {confirmDelete === e.id ? (
                       <>

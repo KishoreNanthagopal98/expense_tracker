@@ -48,6 +48,7 @@ export type SavingInput = Omit<Saving, "id" | "user">;
 export const CATEGORIES = [
   "Baby expenses",
   "Food & Dining",
+  "Snacks",
   "Groceries",
   "Utilities",
   "Fuel",

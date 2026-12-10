@@ -275,10 +275,7 @@ export default function AllExpensesPage() {
             <table className="w-full text-sm">
               <thead className="text-left text-xs uppercase tracking-wide text-muted">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">User</th>
                   <th className="px-4 py-3 font-medium">Description</th>
-                  <th className="px-4 py-3 font-medium">Category</th>
                   <th className="px-4 py-3 font-medium">Paid via</th>
                   <th className="px-4 py-3 text-right font-medium">Amount</th>
                   <th className="px-4 py-3 text-right font-medium">Actions</th>
@@ -287,14 +284,17 @@ export default function AllExpensesPage() {
               <tbody className="divide-y divide-line">
                 {visible.map((e) => (
                   <tr key={e.id} className="hover:bg-card-2">
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-silk/80">{e.date}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-silk">{e.user || "—"}</td>
                     <td className="px-4 py-3">
-                      <div>{e.description}</div>
+                      <div>
+                        <span className="font-bold text-silk">{e.description}</span>
+                        <span className="text-muted">
+                          {" · "}
+                          {e.type === "Income" ? "Salary" : e.type === "Additional Income" ? "Additional income" : e.category}
+                        </span>
+                      </div>
+                      {e.user ? <div className="text-silk">{e.user}</div> : null}
+                      <div className="text-xs text-muted">{e.date}</div>
                       {e.notes && <div className="text-xs text-muted">{e.notes}</div>}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="rounded-full bg-card-2 px-2 py-0.5 text-xs">{e.category}</span>
                     </td>
                     <td className="px-4 py-3 text-silk/80">{e.paymentMethod}</td>
                     <td
